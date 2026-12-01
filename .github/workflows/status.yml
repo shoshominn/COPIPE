@@ -1,0 +1,59 @@
+name: TestFlight status
+
+# App Store Connect 上のビルド処理状況とテスター設定を表示する(読み取りのみ)
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/inspiring-fermat-g81b6k]
+    paths: [".github/workflows/status.yml"]
+
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show builds and beta groups
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          KEY="$RUNNER_TEMP/keys/key.p8"
+          BODY=$(printf '%s' "$ASC_PRIVATE_KEY" | sed -e 's/\\n/ /g' -e 's/-----[A-Z ]*-----//g' | tr -cd 'A-Za-z0-9+/=')
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s' "$BODY" | fold -w 64; echo; echo "-----END PRIVATE KEY-----"; } > "$KEY"
+          KID=$(printf '%s' "$ASC_KEY_ID" | tr -cd 'A-Za-z0-9')
+          ISS=$(printf '%s' "$ASC_ISSUER_ID" | tr -cd 'A-Za-z0-9-')
+          python3 - "$KEY" "$KID" "$ISS" <<'PY'
+          import base64, json, subprocess, sys, time, urllib.request
+          key, kid, iss = sys.argv[1:4]
+          b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=")
+          now = int(time.time())
+          msg = b64(json.dumps({"alg": "ES256", "kid": kid, "typ": "JWT"}).encode()) + b"." + \
+                b64(json.dumps({"iss": iss, "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"}).encode())
+          der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key], input=msg, capture_output=True, check=True).stdout
+          i = 2 + (1 if der[1] & 0x80 else 0)
+          rl = der[i + 1]; r = der[i + 2:i + 2 + rl]; j = i + 2 + rl
+          sl = der[j + 1]; s = der[j + 2:j + 2 + sl]
+          token = (msg + b"." + b64(r[-32:].rjust(32, b"\0") + s[-32:].rjust(32, b"\0"))).decode()
+          def api(path):
+              req = urllib.request.Request("https://api.appstoreconnect.apple.com" + path, headers={"Authorization": "Bearer " + token})
+              return json.load(urllib.request.urlopen(req))
+
+          app = api("/v1/apps?filter[bundleId]=com.shoshominn.copipe")["data"][0]
+          print("App:", app["attributes"]["name"], app["id"])
+          builds = api(f"/v1/builds?filter[app]={app['id']}&sort=-uploadedDate&limit=5&include=buildBetaDetail")
+          details = {d["id"]: d["attributes"] for d in builds.get("included", []) if d["type"] == "buildBetaDetails"}
+          for b in builds["data"]:
+              a = b["attributes"]
+              d = details.get(b["relationships"]["buildBetaDetail"]["data"]["id"], {}) if b["relationships"].get("buildBetaDetail", {}).get("data") else {}
+              print(f"Build {a['version']}: uploaded {a['uploadedDate']} processing={a['processingState']} "
+                    f"expired={a.get('expired')} usesNonExemptEncryption={a.get('usesNonExemptEncryption')} "
+                    f"internal={d.get('internalBuildState')} external={d.get('externalBuildState')}")
+          for g in api(f"/v1/apps/{app['id']}/betaGroups")["data"]:
+              ga = g["attributes"]
+              testers = api(f"/v1/betaGroups/{g['id']}/betaTesters?limit=50")["data"]
+              gb = api(f"/v1/betaGroups/{g['id']}/builds?limit=10")["data"]
+              print(f"Group '{ga['name']}': internal={ga.get('isInternalGroup')} "
+                    f"autoDistribute={ga.get('hasAccessToAllBuilds')} testers={len(testers)} builds={len(gb)}")
+          PY
+          rm -rf "$RUNNER_TEMP/keys"
