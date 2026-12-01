@@ -73,8 +73,28 @@ jobs:
           ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
-          echo "KEY_PATH=$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
+          KEY="$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          # iPhoneからの貼り付けで改行が消えたり空白・"\n"文字列に化けたりしても読めるよう、
+          # 本体(base64)だけを取り出してPEM形式に組み立て直す。
+          BODY=$(printf '%s' "$ASC_PRIVATE_KEY" \
+            | sed -e 's/\\n/ /g' -e 's/-----[A-Z ]*-----//g' \
+            | tr -cd 'A-Za-z0-9+/=')
+          if ! printf '%s' "$BODY" | base64 -D >/dev/null 2>&1; then
+            echo "::error::ASC_PRIVATE_KEY could not be decoded as base64 (length ${#BODY}). Re-register the full contents of the .p8 file."
+            exit 1
+          fi
+          {
+            echo "-----BEGIN PRIVATE KEY-----"
+            printf '%s' "$BODY" | fold -w 64
+            echo
+            echo "-----END PRIVATE KEY-----"
+          } > "$KEY"
+          if ! openssl pkey -in "$KEY" -noout 2>/dev/null; then
+            echo "::error::ASC_PRIVATE_KEY is not a valid private key (base64 length ${#BODY}; a normal .p8 is about 200). Re-register the full contents of the .p8 file."
+            exit 1
+          fi
+          echo "Private key OK"
+          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
 
       - name: Sign with cloud-managed certificates and upload to TestFlight
         if: steps.c.outputs.ready == 'true'
