@@ -133,6 +133,15 @@ jobs:
               print("App Store Connect login OK. Apps:", ", ".join(ids))
               if "com.shoshominn.copipe" not in ids:
                   print("::warning::App Store Connect has no app with bundle ID com.shoshominn.copipe yet")
+              req = urllib.request.Request(
+                  "https://api.appstoreconnect.apple.com/v1/bundleIds?limit=200&filter[identifier]=com.shoshominn.copipe,com.shoshominn.copipe.keyboard&include=bundleIdCapabilities",
+                  headers={"Authorization": "Bearer " + token})
+              data = json.load(urllib.request.urlopen(req))
+              caps = {c["id"]: c["attributes"].get("capabilityType") for c in data.get("included", [])}
+              for b in data["data"]:
+                  rel = b["relationships"]["bundleIdCapabilities"]["data"]
+                  print("Bundle ID", b["attributes"]["identifier"], "platform", b["attributes"]["platform"],
+                        "capabilities:", ", ".join(sorted(caps.get(r["id"], "?") for r in rel)) or "none")
           except urllib.error.HTTPError as e:
               err = json.load(e).get("errors", [{}])[0]
               print(f"::error::App Store Connect login failed: HTTP {e.code} {err.get('title', '')} - {err.get('detail', '')}")
@@ -165,6 +174,14 @@ jobs:
             -authenticationKeyPath "$KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Show distribution logs on failure
+        if: failure()
+        run: |
+          for f in $(find "${TMPDIR:-/tmp}" /var/folders -name "IDEDistribution*.log" -path "*xcdistributionlogs*" 2>/dev/null); do
+            echo "===== $f"
+            grep -iE "error|fail|denied|forbidden|401|403|profile|certificate|capabil|group" "$f" | grep -v "^\s*$" | tail -n 80
+          done
 
       - name: Delete the key
         if: always()
