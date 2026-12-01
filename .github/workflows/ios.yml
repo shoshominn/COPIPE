@@ -94,7 +94,51 @@ jobs:
             exit 1
           fi
           echo "Private key OK"
-          echo "KEY_PATH=$KEY" >> "$GITHUB_ENV"
+
+          # 貼り付け時に混ざりやすい空白・改行を除去して以降のステップに渡す
+          KID=$(printf '%s' "$ASC_KEY_ID" | tr -cd 'A-Za-z0-9')
+          ISS=$(printf '%s' "$ASC_ISSUER_ID" | tr -cd 'A-Za-z0-9-')
+          TID=$(printf '%s' "$TEAM_ID" | tr -cd 'A-Za-z0-9')
+          echo "Lengths: key id ${#KID} (expected 10), issuer id ${#ISS} (expected 36), team id ${#TID} (expected 10)"
+          mv "$KEY" "$RUNNER_TEMP/keys/AuthKey_$KID.p8"
+          KEY="$RUNNER_TEMP/keys/AuthKey_$KID.p8"
+          {
+            echo "KEY_PATH=$KEY"
+            echo "ASC_KEY_ID=$KID"
+            echo "ASC_ISSUER_ID=$ISS"
+            echo "TEAM_ID=$TID"
+          } >> "$GITHUB_ENV"
+
+          # App Store Connect API に実際にログインできるか確認(秘密情報は出力しない)
+          python3 - "$KEY" "$KID" "$ISS" <<'PY'
+          import base64, json, subprocess, sys, time, urllib.request, urllib.error
+          key, kid, iss = sys.argv[1:4]
+          b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=")
+          now = int(time.time())
+          head = b64(json.dumps({"alg": "ES256", "kid": kid, "typ": "JWT"}).encode())
+          body = b64(json.dumps({"iss": iss, "iat": now, "exp": now + 600, "aud": "appstoreconnect-v1"}).encode())
+          msg = head + b"." + body
+          der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key], input=msg, capture_output=True, check=True).stdout
+          # DER(ECDSA署名) → r||s
+          i = 2 + (1 if der[1] & 0x80 else 0)
+          rl = der[i + 1]; r = der[i + 2:i + 2 + rl]; j = i + 2 + rl
+          sl = der[j + 1]; s = der[j + 2:j + 2 + sl]
+          sig = r[-32:].rjust(32, b"\0") + s[-32:].rjust(32, b"\0")
+          token = (msg + b"." + b64(sig)).decode()
+          req = urllib.request.Request("https://api.appstoreconnect.apple.com/v1/apps?limit=200&fields[apps]=bundleId",
+                                       headers={"Authorization": "Bearer " + token})
+          try:
+              data = json.load(urllib.request.urlopen(req))
+              ids = [a["attributes"]["bundleId"] for a in data["data"]]
+              print("App Store Connect login OK. Apps:", ", ".join(ids))
+              if "com.shoshominn.copipe" not in ids:
+                  print("::warning::App Store Connect has no app with bundle ID com.shoshominn.copipe yet")
+          except urllib.error.HTTPError as e:
+              err = json.load(e).get("errors", [{}])[0]
+              print(f"::error::App Store Connect login failed: HTTP {e.code} {err.get('title', '')} - {err.get('detail', '')}")
+              print("::error::Check that ASC_KEY_ID, ASC_ISSUER_ID and ASC_PRIVATE_KEY all belong to the same Team key (not an Individual key)")
+              sys.exit(1)
+          PY
 
       - name: Sign with cloud-managed certificates and upload to TestFlight
         if: steps.c.outputs.ready == 'true'
