@@ -1,39 +1,23 @@
 import SwiftUI
 import UIKit
 
-/// 履歴の保存先。アプリ本体とキーボード拡張は App Group の共有コンテナを通じて同じ履歴を使う。
+/// 履歴の保存先。アプリ本体とキーボード拡張は共有キーチェーン(keychain-access-groups の先頭グループ)を
+/// 通じて同じ履歴を使う。App Group はクラウド署名(APIキー)で扱えないため使わない。
 @MainActor
 @Observable
 final class ClipStore {
     static let shared = ClipStore()
     static let limit = 30
-    static let appGroupID = "group.com.shoshominn.copipe"
+    /// 1件あたりの最大文字数(キーチェーンに収まるサイズに抑える)
+    static let maxLength = 20_000
 
     private(set) var items: [ClipItem] = []
+    private var lastChangeCount = 0
 
-    private let fileURL: URL
-    private let defaults: UserDefaults
-    private let changeCountKey = "lastPasteboardChangeCount"
-    private var lastLoadedModification: Date?
+    private let storage = SharedStorage()
+    private var lastLoadedData: Data?
 
     private init() {
-        let fm = FileManager.default
-        let legacyDir = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let legacyURL = legacyDir.appendingPathComponent("clips.json")
-
-        if let groupDir = fm.containerURL(forSecurityApplicationGroupIdentifier: Self.appGroupID) {
-            fileURL = groupDir.appendingPathComponent("clips.json")
-            defaults = UserDefaults(suiteName: Self.appGroupID) ?? .standard
-            // 旧バージョン(App Group 導入前)の履歴を引き継ぐ
-            if !fm.fileExists(atPath: fileURL.path), fm.fileExists(atPath: legacyURL.path) {
-                try? fm.copyItem(at: legacyURL, to: fileURL)
-            }
-        } else {
-            // App Group が使えない環境(署名未設定・キーボードのフルアクセス未許可など)でも単体で動くように
-            try? fm.createDirectory(at: legacyDir, withIntermediateDirectories: true)
-            fileURL = legacyURL
-            defaults = .standard
-        }
         reload()
     }
 
@@ -46,8 +30,9 @@ final class ClipStore {
     func captureFromPasteboard() {
         reload()
         let pasteboard = UIPasteboard.general
-        guard pasteboard.changeCount != defaults.integer(forKey: changeCountKey) else { return }
-        defaults.set(pasteboard.changeCount, forKey: changeCountKey)
+        guard pasteboard.changeCount != lastChangeCount else { return }
+        lastChangeCount = pasteboard.changeCount
+        save()
 
         // hasStrings / hasURLs は許可ダイアログを出さずに判定できる
         guard pasteboard.hasStrings || pasteboard.hasURLs else { return }
@@ -60,7 +45,7 @@ final class ClipStore {
 
     @discardableResult
     func add(_ raw: String) -> Bool {
-        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = String(raw.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxLength))
         guard !text.isEmpty else { return false }
         reload()
 
@@ -85,7 +70,7 @@ final class ClipStore {
     func copy(_ item: ClipItem) {
         UIPasteboard.general.string = item.text
         // 自分でコピーした内容を次回再取り込みしないよう記録
-        defaults.set(UIPasteboard.general.changeCount, forKey: changeCountKey)
+        lastChangeCount = UIPasteboard.general.changeCount
         markUsed(item)
     }
 
@@ -132,12 +117,11 @@ final class ClipStore {
 
     /// もう一方のプロセス(アプリ/キーボード)が書き込んでいれば読み直す
     func reload() {
-        let modified = modificationDate()
-        guard modified == nil || modified != lastLoadedModification else { return }
-        lastLoadedModification = modified
-        guard let data = try? Data(contentsOf: fileURL),
-              let decoded = try? JSONDecoder().decode([ClipItem].self, from: data) else { return }
-        items = decoded
+        guard let data = storage.read(), data != lastLoadedData else { return }
+        lastLoadedData = data
+        guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else { return }
+        items = payload.items
+        lastChangeCount = payload.lastChangeCount
     }
 
     /// 上限30件。超えたらピン留めされていない古いものから削除。
@@ -149,12 +133,13 @@ final class ClipStore {
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(items) else { return }
-        try? data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        lastLoadedModification = modificationDate()
+        guard let data = try? JSONEncoder().encode(Payload(items: items, lastChangeCount: lastChangeCount)) else { return }
+        storage.write(data)
+        lastLoadedData = data
     }
 
-    private func modificationDate() -> Date? {
-        (try? FileManager.default.attributesOfItem(atPath: fileURL.path))?[.modificationDate] as? Date
+    private struct Payload: Codable {
+        var items: [ClipItem]
+        var lastChangeCount: Int
     }
 }

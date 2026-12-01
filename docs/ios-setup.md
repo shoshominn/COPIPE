@@ -3,24 +3,14 @@
 GitHubのMacサーバーでビルドし、TestFlightに自動でアップロードします。手元のMacは不要です。
 **最初に一度だけ**行う作業で、ほとんどはiPhoneのSafariからできます。
 
-## 1. App Group と App ID を登録する
-アプリとキーボードで履歴を共有するため、3つ登録します。すべて [developer.apple.com → Identifiers](https://developer.apple.com/account/resources/identifiers/list) の **＋** から。
-
-**① App Group**
-- App Groups → Continue
-- Description: `Copipe`、Identifier: `group.com.shoshominn.copipe` → Register
-
-**② アプリ本体の App ID**
+## 1. App ID を登録する
+[developer.apple.com → Identifiers](https://developer.apple.com/account/resources/identifiers/list) → **＋**
 - App IDs → App → Continue
 - Description: `Copipe`、Bundle ID: **Explicit** `com.shoshominn.copipe`
-- Capabilities で **App Groups** にチェック → Continue → Register
-- 登録後、一覧から開き直して App Groups の **Configure** → `group.com.shoshominn.copipe` を選んで Save
-- (すでに登録済みなら、開いて App Groups にチェック → Configure → Save だけでOK)
+- Capabilities は何も選ばずに Continue → Register
 
-**③ キーボードの App ID**
-- App IDs → App → Continue
-- Description: `Copipe Keyboard`、Bundle ID: **Explicit** `com.shoshominn.copipe.keyboard`
-- **App Groups** にチェック → Register → 開き直して Configure で同じグループを選んで Save
+キーボード拡張の App ID(`com.shoshominn.copipe.keyboard`)は、ビルド時に自動で登録されます。
+アプリとキーボードの履歴共有にはキーチェーン共有を使うため、App Group の登録は不要です。
 
 ## 2. App Store Connectでアプリを作る
 [App Store Connect](https://appstoreconnect.apple.com/apps) → アプリ → **＋ → 新規App**

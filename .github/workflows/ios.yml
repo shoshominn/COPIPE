@@ -55,16 +55,20 @@ jobs:
             | tail -n 80
           test -d "$RUNNER_TEMP/Copipe.xcarchive"
 
-      - name: Embed entitlements (App Group) so the export keeps them
+      - name: Embed entitlements (shared keychain) so the export keeps them
         run: |
           # 署名なしでアーカイブすると entitlements が埋め込まれないため、ad-hoc 署名で埋め込んでおく。
           # export 時に正式な証明書で署名し直される。
+          PREFIX="$(printf '%s' "${TEAM_ID:-TEAMID0000}" | tr -cd 'A-Za-z0-9')."
           APP="$RUNNER_TEMP/Copipe.xcarchive/Products/Applications/Copipe.app"
           APPEX="$APP/PlugIns/CopipeKeyboard.appex"
           test -d "$APPEX"
-          codesign --force --sign - --entitlements Config/CopipeKeyboard.entitlements "$APPEX"
-          codesign --force --sign - --entitlements Config/Copipe.entitlements "$APP"
-          for b in "$APPEX" "$APP"; do echo "== $b"; codesign -d --entitlements - "$b"; done
+          for t in Copipe CopipeKeyboard; do
+            sed "s/\$(AppIdentifierPrefix)/$PREFIX/" "Config/$t.entitlements" > "$RUNNER_TEMP/$t.entitlements"
+          done
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/CopipeKeyboard.entitlements" "$APPEX"
+          codesign --force --sign - --entitlements "$RUNNER_TEMP/Copipe.entitlements" "$APP"
+          for b in "$APPEX" "$APP"; do echo "== $b"; codesign -d --entitlements - "$b" | grep -v "$PREFIX" || true; done
           plutil -p "$APPEX/Info.plist" | grep -A8 NSExtension
 
       - name: Install the App Store Connect API key
@@ -133,15 +137,19 @@ jobs:
               print("App Store Connect login OK. Apps:", ", ".join(ids))
               if "com.shoshominn.copipe" not in ids:
                   print("::warning::App Store Connect has no app with bundle ID com.shoshominn.copipe yet")
-              req = urllib.request.Request(
-                  "https://api.appstoreconnect.apple.com/v1/bundleIds?limit=200&filter[identifier]=com.shoshominn.copipe,com.shoshominn.copipe.keyboard&include=bundleIdCapabilities",
-                  headers={"Authorization": "Bearer " + token})
-              data = json.load(urllib.request.urlopen(req))
-              caps = {c["id"]: c["attributes"].get("capabilityType") for c in data.get("included", [])}
-              for b in data["data"]:
-                  rel = b["relationships"]["bundleIdCapabilities"]["data"]
-                  print("Bundle ID", b["attributes"]["identifier"], "platform", b["attributes"]["platform"],
-                        "capabilities:", ", ".join(sorted(caps.get(r["id"], "?") for r in rel)) or "none")
+              def api(path, body=None):
+                  r = urllib.request.Request("https://api.appstoreconnect.apple.com" + path,
+                                             data=json.dumps(body).encode() if body else None,
+                                             headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+                  return json.load(urllib.request.urlopen(r))
+              # キーボード拡張の Bundle ID が未登録なら登録する
+              for ident, name in [("com.shoshominn.copipe", "Copipe"), ("com.shoshominn.copipe.keyboard", "Copipe Keyboard")]:
+                  found = api(f"/v1/bundleIds?filter[identifier]={ident}&limit=200")["data"]
+                  if any(b["attributes"]["identifier"] == ident for b in found):
+                      print("Bundle ID registered:", ident)
+                  else:
+                      api("/v1/bundleIds", {"data": {"type": "bundleIds", "attributes": {"identifier": ident, "name": name, "platform": "IOS"}}})
+                      print("Bundle ID created:", ident)
           except urllib.error.HTTPError as e:
               err = json.load(e).get("errors", [{}])[0]
               print(f"::error::App Store Connect login failed: HTTP {e.code} {err.get('title', '')} - {err.get('detail', '')}")
