@@ -36,19 +36,6 @@ struct ClipRow: View {
     }
 }
 
-struct KindBadge: View {
-    let kind: ClipItem.Kind
-
-    var body: some View {
-        Image(systemName: kind.symbol)
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Color.accentColor)
-            .frame(width: 32, height: 32)
-            .background(Color.accentColor.opacity(0.12),
-                        in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-    }
-}
-
 struct ClipPreview: View {
     let item: ClipItem
 

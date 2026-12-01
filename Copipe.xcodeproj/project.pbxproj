@@ -6,7 +6,36 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		C0F1A0000000000000000101 /* CopipeKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0F1A0000000000000000100 /* CopipeKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C0F1A0000000000000000102 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C0F1A000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C0F1A0000000000000000110;
+			remoteInfo = CopipeKeyboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C0F1A0000000000000000103 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				C0F1A0000000000000000101 /* CopipeKeyboard.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
+		C0F1A0000000000000000100 /* CopipeKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CopipeKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0F1A0000000000000000001 /* Copipe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Copipe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -16,10 +45,27 @@
 			path = Copipe;
 			sourceTree = "<group>";
 		};
+		C0F1A0000000000000000104 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C0F1A0000000000000000105 /* CopipeKeyboard */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CopipeKeyboard;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		C0F1A0000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0F1A0000000000000000111 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +79,8 @@
 			isa = PBXGroup;
 			children = (
 				C0F1A0000000000000000002 /* Copipe */,
+				C0F1A0000000000000000105 /* CopipeKeyboard */,
+				C0F1A0000000000000000104 /* Shared */,
 				C0F1A0000000000000000005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +89,7 @@
 			isa = PBXGroup;
 			children = (
 				C0F1A0000000000000000001 /* Copipe.app */,
+				C0F1A0000000000000000100 /* CopipeKeyboard.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,13 +104,16 @@
 				C0F1A0000000000000000008 /* Sources */,
 				C0F1A0000000000000000003 /* Frameworks */,
 				C0F1A0000000000000000009 /* Resources */,
+				C0F1A0000000000000000103 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				C0F1A0000000000000000106 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C0F1A0000000000000000002 /* Copipe */,
+				C0F1A0000000000000000104 /* Shared */,
 			);
 			name = Copipe;
 			packageProductDependencies = (
@@ -69,6 +121,29 @@
 			productName = Copipe;
 			productReference = C0F1A0000000000000000001 /* Copipe.app */;
 			productType = "com.apple.product-type.application";
+		};
+		C0F1A0000000000000000110 /* CopipeKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C0F1A0000000000000000114 /* Build configuration list for PBXNativeTarget "CopipeKeyboard" */;
+			buildPhases = (
+				C0F1A0000000000000000112 /* Sources */,
+				C0F1A0000000000000000111 /* Frameworks */,
+				C0F1A0000000000000000113 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				C0F1A0000000000000000105 /* CopipeKeyboard */,
+				C0F1A0000000000000000104 /* Shared */,
+			);
+			name = CopipeKeyboard;
+			packageProductDependencies = (
+			);
+			productName = CopipeKeyboard;
+			productReference = C0F1A0000000000000000100 /* CopipeKeyboard.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -81,6 +156,9 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					C0F1A0000000000000000006 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					C0F1A0000000000000000110 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -101,12 +179,20 @@
 			projectRoot = "";
 			targets = (
 				C0F1A0000000000000000006 /* Copipe */,
+				C0F1A0000000000000000110 /* CopipeKeyboard */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		C0F1A0000000000000000009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C0F1A0000000000000000113 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -123,7 +209,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0F1A0000000000000000112 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		C0F1A0000000000000000106 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C0F1A0000000000000000110 /* CopipeKeyboard */;
+			targetProxy = C0F1A0000000000000000102 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		C0F1A000000000000000000C /* Debug */ = {
@@ -184,6 +285,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Copipe.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -214,6 +316,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Copipe.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -239,6 +342,60 @@
 			};
 			name = Release;
 		};
+		C0F1A0000000000000000115 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/CopipeKeyboard.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/CopipeKeyboard-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Copipe;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shoshominn.copipe.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		C0F1A0000000000000000116 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/CopipeKeyboard.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/CopipeKeyboard-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Copipe;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.shoshominn.copipe.keyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -256,6 +413,15 @@
 			buildConfigurations = (
 				C0F1A000000000000000000C /* Debug */,
 				C0F1A000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C0F1A0000000000000000114 /* Build configuration list for PBXNativeTarget "CopipeKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0F1A0000000000000000115 /* Debug */,
+				C0F1A0000000000000000116 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

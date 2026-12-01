@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, claude/inspiring-fermat-g81b6k]
-    paths: ["Copipe/**", "Copipe.xcodeproj/**", ".github/workflows/ios.yml"]
+    paths: ["Copipe/**", "CopipeKeyboard/**", "Shared/**", "Config/**", "Copipe.xcodeproj/**", ".github/workflows/ios.yml"]
 
 concurrency:
   group: ios
@@ -54,6 +54,18 @@ jobs:
             CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             | tail -n 80
           test -d "$RUNNER_TEMP/Copipe.xcarchive"
+
+      - name: Embed entitlements (App Group) so the export keeps them
+        run: |
+          # 署名なしでアーカイブすると entitlements が埋め込まれないため、ad-hoc 署名で埋め込んでおく。
+          # export 時に正式な証明書で署名し直される。
+          APP="$RUNNER_TEMP/Copipe.xcarchive/Products/Applications/Copipe.app"
+          APPEX="$APP/PlugIns/CopipeKeyboard.appex"
+          test -d "$APPEX"
+          codesign --force --sign - --entitlements Config/CopipeKeyboard.entitlements "$APPEX"
+          codesign --force --sign - --entitlements Config/Copipe.entitlements "$APP"
+          for b in "$APPEX" "$APP"; do echo "== $b"; codesign -d --entitlements - "$b"; done
+          plutil -p "$APPEX/Info.plist" | grep -A8 NSExtension
 
       - name: Install the App Store Connect API key
         if: steps.c.outputs.ready == 'true'
