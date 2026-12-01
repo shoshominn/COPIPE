@@ -14,18 +14,9 @@
 > iOSの仕様上、アプリがバックグラウンドでクリップボードを常時監視することはできません。
 > そのため「アプリを開いたとき」と「ショートカット実行時」に保存する設計です。
 
-## iPhoneへのインストール（Macが必要）
-1. Mac に Xcode 16 以降をインストール
-2. このリポジトリを clone して `Copipe.xcodeproj` を開く
-3. 左のナビゲータで **Copipe** プロジェクト → TARGETS **Copipe** → **Signing & Capabilities**
-   - **Team** に自分の Apple ID を選択（無料のApple IDで可）
-   - **Bundle Identifier** を一意な値に変更（例: `com.あなたの名前.copipe`）
-4. iPhone を USB で接続し、上部のデバイス選択で自分のiPhoneを選んで ▶︎ (⌘R)
-5. 初回のみ iPhone で
-   - 設定 → プライバシーとセキュリティ → **デベロッパモード** をオン（再起動）
-   - 設定 → 一般 → VPNとデバイス管理 → 自分の開発元を **信頼**
-
-※ 無料のApple IDでは7日ごとに再インストール（Xcodeで再度▶︎）が必要です。有料のDeveloper Programなら1年有効です。
+## iPhoneへのインストール
+- **TestFlight(Mac不要・おすすめ)**: [docs/ios-setup.md](docs/ios-setup.md) の手順で、GitHub Actions がビルドしてTestFlightに配信します
+- **Xcodeから直接**: Mac で `Copipe.xcodeproj` を開き、Signing & Capabilities で Team を選んで iPhone に ▶︎
 
 ## おすすめ設定
 - 設定 → アプリ → Copipe → **ほかのAppからペースト** →「許可」で、起動時の確認ダイアログが出なくなります
