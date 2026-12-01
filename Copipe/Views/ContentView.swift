@@ -131,6 +131,12 @@ struct ContentView: View {
         ToolbarItem(placement: .topBarLeading) {
             Menu {
                 Button { showsHelp = true } label: { Label("使い方", systemImage: "questionmark.circle") }
+                Section("キーボード") {
+                    Toggle(isOn: Binding(get: { store.autoCaptureInKeyboard },
+                                         set: { store.autoCaptureInKeyboard = $0 })) {
+                        Label("開いたら自動で取り込む", systemImage: "wand.and.sparkles")
+                    }
+                }
                 Button(role: .destructive) { confirmsClear = true } label: {
                     Label("履歴をすべて削除", systemImage: "trash")
                 }

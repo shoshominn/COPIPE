@@ -63,7 +63,12 @@ final class KeyboardViewController: UIInputViewController {
     /// 自動で読み取ると毎回「ペーストを許可」が出るため、新しいコピーの有無だけを確認する
     private func refreshPasteboardState() {
         guard hasFullAccess else { state.hasNewClip = false; return }
-        let hasNew = ClipStore.shared.hasNewPasteboardContent()
+        let store = ClipStore.shared
+        if store.autoCaptureInKeyboard, store.hasNewPasteboardContent() {
+            // 自動取り込みがオンなら、新しいコピーがあるときだけ読み取る
+            store.captureFromPasteboard()
+        }
+        let hasNew = store.hasNewPasteboardContent()
         if state.hasNewClip != hasNew {
             withAnimation(.snappy) { state.hasNewClip = hasNew }
         }
