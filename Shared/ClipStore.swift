@@ -14,15 +14,6 @@ final class ClipStore {
     private(set) var items: [ClipItem] = []
     private var lastChangeCount = 0
 
-    /// キーボードを開いたときに自動で取り込むか(実験的。iOSの設定次第で許可ダイアログが出る)
-    var autoCaptureInKeyboard = false {
-        didSet {
-            guard autoCaptureInKeyboard != oldValue, !isReloading else { return }
-            save()
-        }
-    }
-    private var isReloading = false
-
     private let storage = SharedStorage()
     private var lastLoadedData: Data?
 
@@ -144,11 +135,8 @@ final class ClipStore {
         guard let data = storage.read(), data != lastLoadedData else { return }
         lastLoadedData = data
         guard let payload = try? JSONDecoder().decode(Payload.self, from: data) else { return }
-        isReloading = true
         items = payload.items
         lastChangeCount = payload.lastChangeCount
-        autoCaptureInKeyboard = payload.autoCaptureInKeyboard ?? false
-        isReloading = false
     }
 
     /// 上限30件。超えたらピン留めされていない古いものから削除。
@@ -160,7 +148,7 @@ final class ClipStore {
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(Payload(items: items, lastChangeCount: lastChangeCount, autoCaptureInKeyboard: autoCaptureInKeyboard)) else { return }
+        guard let data = try? JSONEncoder().encode(Payload(items: items, lastChangeCount: lastChangeCount)) else { return }
         storage.write(data)
         lastLoadedData = data
     }
@@ -168,6 +156,5 @@ final class ClipStore {
     private struct Payload: Codable {
         var items: [ClipItem]
         var lastChangeCount: Int
-        var autoCaptureInKeyboard: Bool?
     }
 }
