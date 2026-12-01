@@ -6,6 +6,8 @@ import UIKit
 final class KeyboardState {
     var hasFullAccess = false
     var needsGlobeKey = true
+    /// 未取り込みのコピーがあるときだけ「ペースト」ボタンを出す
+    var hasNewClip = false
 }
 
 final class KeyboardViewController: UIInputViewController {
@@ -45,9 +47,26 @@ final class KeyboardViewController: UIInputViewController {
         super.viewWillAppear(animated)
         state.hasFullAccess = hasFullAccess
         state.needsGlobeKey = needsInputModeSwitchKey
-        guard hasFullAccess else { return }
-        // キーボードを開いた時点で新しいコピーがあれば履歴に取り込む
-        ClipStore.shared.captureFromPasteboard()
+        refreshPasteboardState()
+    }
+
+    override func textDidChange(_ textInput: UITextInput?) {
+        super.textDidChange(textInput)
+        refreshPasteboardState()
+    }
+
+    override func selectionDidChange(_ textInput: UITextInput?) {
+        super.selectionDidChange(textInput)
+        refreshPasteboardState()
+    }
+
+    /// 自動で読み取ると毎回「ペーストを許可」が出るため、新しいコピーの有無だけを確認する
+    private func refreshPasteboardState() {
+        guard hasFullAccess else { state.hasNewClip = false; return }
+        let hasNew = ClipStore.shared.hasNewPasteboardContent()
+        if state.hasNewClip != hasNew {
+            withAnimation(.snappy) { state.hasNewClip = hasNew }
+        }
     }
 }
 

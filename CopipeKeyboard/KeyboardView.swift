@@ -34,7 +34,21 @@ struct KeyboardView: View {
             Text("Copipe")
                 .fontWeight(.semibold)
             Spacer()
-            if state.hasFullAccess {
+            if state.hasNewClip {
+                // システムの PasteButton はタップ時に許可ダイアログなしで読み取れる
+                PasteButton(payloadType: String.self) { strings in
+                    guard let text = strings.first else { return }
+                    Task { @MainActor in
+                        store.addFromPasteboard(text)
+                        withAnimation(.snappy) { state.hasNewClip = false }
+                    }
+                }
+                .labelStyle(.titleAndIcon)
+                .buttonBorderShape(.capsule)
+                .controlSize(.mini)
+                .tint(.brand)
+                .transition(.scale.combined(with: .opacity))
+            } else if state.hasFullAccess {
                 Text("\(store.items.count) / \(ClipStore.limit)")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
@@ -42,7 +56,7 @@ struct KeyboardView: View {
         }
         .font(.caption)
         .padding(.horizontal, 14)
-        .frame(height: 30)
+        .frame(height: 34)
     }
 
     private var grid: some View {

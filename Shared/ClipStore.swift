@@ -43,6 +43,21 @@ final class ClipStore {
         }
     }
 
+    /// 未取り込みのコピーがあるか(許可ダイアログを出さずに判定できる)
+    func hasNewPasteboardContent() -> Bool {
+        reload()
+        let pasteboard = UIPasteboard.general
+        return pasteboard.changeCount != lastChangeCount && (pasteboard.hasStrings || pasteboard.hasURLs)
+    }
+
+    /// PasteButton など、ユーザー操作で受け取ったクリップボードの内容を追加する
+    @discardableResult
+    func addFromPasteboard(_ raw: String) -> Bool {
+        reload()
+        lastChangeCount = UIPasteboard.general.changeCount
+        return add(raw)
+    }
+
     @discardableResult
     func add(_ raw: String) -> Bool {
         let text = String(raw.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.maxLength))
